@@ -1,204 +1,193 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>발표자 뽑기</title>
-<meta name="claude:search" content="교실에서 발표할 학생을 무작위로 한 명씩 뽑는 화면입니다. 이름 목록을 직접 입력하거나 고치고, 뽑기 버튼을 누르면 이름이 화면 가득 크게 나타나며 이미 뽑힌 학생은 다시 나오지 않습니다. 노란 바탕에 큰 글씨로 전자칠판에서 멀리서도 보이게 만든 랜덤 이름 뽑기, 제비뽑기, 발표 순서 정하기 도구입니다.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#ffd23f,#17171c);--ink:light-dark(#1b1b1f,#f6f1e4);
---panel:light-dark(#fffaf0,#24242c);--line:light-dark(#1b1b1f,#4a4a55);
---hot:#ff5a36;--soft:light-dark(#fff3c4,#2e2e38);--mute:light-dark(#5b5340,#b8b2a4)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-button{font:inherit;cursor:pointer;border:3px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);min-height:56px;padding:8px 22px;font-weight:700}
-button:focus-visible,textarea:focus-visible{outline:4px solid var(--hot);outline-offset:3px}
-button:disabled{opacity:.45;cursor:not-allowed}
-.app{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:100vh}
-.app.closed{grid-template-columns:minmax(0,1fr)}
-.app.closed aside{display:none}
-main{display:flex;flex-direction:column;padding:clamp(16px,3vw,40px);gap:clamp(12px,2vw,28px)}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
-h1{margin:0;font:400 clamp(32px,4vw,52px)/1.05 "Black Han Sans",sans-serif;flex:1}
-.count{font-weight:900;font-size:clamp(22px,2.4vw,34px)}
-.count b{color:var(--hot);-webkit-text-stroke:0}
-.stage{flex:1;display:grid;place-items:center;text-align:center;border:4px solid var(--line);border-radius:36px;background:var(--panel);padding:24px;min-height:42vh;position:relative}
-#who{font:400 clamp(72px,17vw,300px)/1 "Black Han Sans",sans-serif;word-break:keep-all;overflow-wrap:anywhere;margin:0}
-#who.wait{color:var(--mute);font-size:clamp(36px,6vw,96px)}
-#who.spin{color:var(--mute)}
-#who.pop{animation:pop .7s ease-in-out}
-@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.35);color:var(--hot)}100%{transform:scale(1)}}
-#sub{position:absolute;bottom:18px;left:0;right:0;font-weight:700;font-size:clamp(18px,2vw,28px);color:var(--mute)}
-.ctrl{display:flex;flex-wrap:wrap;gap:16px;align-items:stretch}
-#draw{flex:1 1 320px;background:var(--hot);color:#fff;border-color:var(--line);font:400 clamp(40px,6vw,84px)/1 "Black Han Sans",sans-serif;min-height:clamp(96px,14vh,150px);border-radius:28px;box-shadow:0 8px 0 var(--line)}
-#draw:active:not(:disabled){transform:translateY(6px);box-shadow:0 2px 0 var(--line)}
-.side{display:flex;flex-direction:column;gap:12px;flex:0 1 220px}
-.side button{flex:1;font-size:clamp(18px,1.8vw,24px)}
-.done{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-height:56px}
-.done span.lbl{font-weight:900;margin-right:4px}
-.chip{min-height:48px;padding:4px 16px;border-radius:999px;font-size:clamp(18px,1.8vw,26px);border-width:2px;background:var(--soft)}
-.chip.last{background:var(--ink);color:var(--bg)}
-aside{background:var(--panel);border-left:4px solid var(--line);padding:24px;display:flex;flex-direction:column;gap:12px}
-aside h2{margin:0;font:400 32px/1.1 "Black Han Sans",sans-serif}
-aside p{margin:0;color:var(--mute);font-size:16px}
-textarea{flex:1;min-height:320px;width:100%;font:700 24px/1.6 "Noto Sans KR",sans-serif;padding:14px 16px;border:3px solid var(--line);border-radius:16px;background:var(--soft);color:var(--ink);resize:vertical}
-.row{display:flex;gap:10px;flex-wrap:wrap}.row button{flex:1;font-size:18px}
-.dlg{position:fixed;inset:0;background:rgb(0 0 0/.55);display:none;place-items:center;padding:16px;z-index:9}
-.dlg.on{display:grid}
-.dlg div{background:var(--panel);border:4px solid var(--line);border-radius:28px;padding:32px;max-width:640px;text-align:center}
-.dlg h3{margin:0 0 8px;font:400 clamp(30px,4vw,48px)/1.15 "Black Han Sans",sans-serif}
-.dlg p{margin:0 0 24px;font-size:22px}
-.dlg .row button{font-size:24px;min-height:72px}
-#yes{background:var(--hot);color:#fff}
-@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}aside{border-left:0;border-top:4px solid var(--line)}textarea{min-height:220px}}
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    background: #f5f1e8;
+    color: #1f2a37;
+    display: grid;
+    grid-template-columns: 1fr minmax(280px, 24vw);
+    gap: 2vw;
+    padding: 2vw;
+  }
+  main {
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    background: #fff; border-radius: 28px; padding: 3vw;
+    box-shadow: 0 6px 24px rgba(0,0,0,.08);
+    min-height: 0;
+  }
+  h1 { margin: 0; font-size: clamp(32px, 4vw, 72px); letter-spacing: -0.02em; }
+  .count { font-size: clamp(24px, 2.4vw, 44px); color: #4b5563; margin-top: .5em; }
+  .count b { color: #c2410c; }
+  #stage {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    width: 100%; text-align: center;
+  }
+  #result {
+    font-size: clamp(80px, 16vw, 320px); font-weight: 900; line-height: 1.1;
+    color: #1d4ed8; word-break: keep-all;
+  }
+  #result.idle { color: #9ca3af; font-size: clamp(40px, 6vw, 120px); font-weight: 700; }
+  #result.rolling { color: #6b7280; }
+  #result.pop { animation: pop .45s ease-out; }
+  @keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  .buttons { display: flex; gap: 2vw; }
+  button {
+    font: inherit; font-weight: 800; border: 0; border-radius: 20px; cursor: pointer;
+    padding: .45em 1.3em; font-size: clamp(32px, 3.6vw, 68px);
+  }
+  #drawBtn { background: #c2410c; color: #fff; }
+  #drawBtn:disabled { background: #d1d5db; color: #6b7280; cursor: default; }
+  #resetBtn { background: #e5e7eb; color: #1f2a37; }
+  button:active:not(:disabled) { transform: translateY(2px); }
+
+  aside {
+    display: flex; flex-direction: column; gap: 1.2vw; min-height: 0;
+    background: #fff; border-radius: 28px; padding: 1.6vw;
+    box-shadow: 0 6px 24px rgba(0,0,0,.08);
+  }
+  aside h2 { margin: 0; font-size: clamp(22px, 1.8vw, 36px); }
+  aside p { margin: 0; font-size: clamp(14px, 1vw, 20px); color: #6b7280; }
+  textarea {
+    flex: 1; min-height: 160px; width: 100%; resize: none;
+    font: inherit; font-size: clamp(18px, 1.4vw, 28px); line-height: 1.45;
+    padding: .6em; border: 2px solid #e5e7eb; border-radius: 14px;
+  }
+  textarea:focus { outline: none; border-color: #1d4ed8; }
+  #drawn { display: flex; flex-wrap: wrap; gap: .4em; max-height: 30vh; overflow: auto; }
+  #drawn span {
+    background: #dbeafe; color: #1e3a8a; border-radius: 999px;
+    padding: .15em .7em; font-size: clamp(16px, 1.3vw, 26px); font-weight: 700;
+  }
+  #drawn .none { background: none; color: #9ca3af; font-weight: 400; padding: 0; }
 </style>
 </head>
 <body>
-<div class="app" id="app">
-<main>
-  <header>
-    <h1>오늘의 발표자</h1>
-    <div class="count" id="count">남은 학생 <b>0</b>명</div>
-    <button id="toggle" aria-controls="panel">명단 숨기기</button>
-    <button id="full">전체 화면</button>
-  </header>
-  <section class="stage" aria-live="polite">
-    <p id="who" class="wait">뽑기 버튼을 눌러 주세요</p>
-    <div id="sub"></div>
-  </section>
-  <div class="ctrl">
-    <button id="draw">뽑기!</button>
-    <div class="side">
-      <button id="back" title="방금 뽑은 학생을 다시 후보에 넣습니다">방금 뽑기 취소</button>
-      <button id="reset">처음 상태로</button>
+  <main>
+    <div style="text-align:center">
+      <h1>오늘의 발표자</h1>
+      <div class="count">남은 학생 <b id="left">0</b>명 / 전체 <span id="total">0</span>명</div>
     </div>
-  </div>
-  <div class="done" id="done"></div>
-</main>
-<aside id="panel">
-  <h2>우리 반 명단</h2>
-  <p>한 줄에 한 명씩, 또는 쉼표로 나눠 적으세요. 고친 내용은 바로 반영되고 이 브라우저에 저장됩니다. 처음 들어 있는 이름은 예시입니다.</p>
-  <textarea id="names" spellcheck="false" aria-label="학생 이름 목록"></textarea>
-  <div class="row">
-    <button id="clear">명단 비우기</button>
-    <button id="sample">예시 명단</button>
-  </div>
-</aside>
-</div>
+    <div id="stage"><div id="result" class="idle">뽑기 버튼을 눌러 주세요</div></div>
+    <div class="buttons">
+      <button id="drawBtn">뽑기</button>
+      <button id="resetBtn">처음으로</button>
+    </div>
+  </main>
 
-<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dq">
-  <div>
-    <h3 id="dq">처음 상태로 되돌릴까요?</h3>
-    <p id="dp">뽑힌 기록이 모두 지워지고 모든 학생이 다시 후보가 됩니다. 명단은 그대로 남습니다.</p>
-    <div class="row"><button id="no">아니요</button><button id="yes">네, 되돌리기</button></div>
-  </div>
-</div>
+  <aside>
+    <h2>학생 명단</h2>
+    <p>한 줄에 한 명씩 입력하세요. 바로 반영됩니다.</p>
+    <textarea id="names" spellcheck="false"></textarea>
+    <h2>뽑힌 학생</h2>
+    <div id="drawn"></div>
+  </aside>
 
 <script>
-{
-const $=i=>document.getElementById(i);
-const KEY='presenter-picker.v1';
-const SAMPLE=['김민준','이서연','박지호','최하은','정도윤','강지우','조서준','윤하린','장예준','임수아','한시우','오지아','서유찬','신채원','권도현','황나은','안주원','송다인','류건우','홍서윤'];
-let S={text:SAMPLE.join('\n'),drawn:[],panel:true};
-let spinning=false,timer=null,pending=null;
+  const KEY = 'presenter-picker-v1';
+  const defaultNames = Array.from({ length: 20 }, (_, i) => `학생 ${i + 1}`);
 
-const names=()=>[...new Set(S.text.split(/[\n,]+/).map(s=>s.trim()).filter(Boolean))];
-const pool=()=>{const d=new Set(S.drawn);return names().filter(n=>!d.has(n))};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  const $ = id => document.getElementById(id);
+  const namesEl = $('names'), resultEl = $('result'), drawBtn = $('drawBtn');
 
-function render(){
-  const all=names(),left=pool();
-  S.drawn=S.drawn.filter(n=>all.includes(n));
-  $('count').innerHTML=`남은 학생 <b>${left.length}</b>명 / ${all.length}명`;
-  $('draw').disabled=spinning||!left.length;
-  $('draw').textContent=all.length&&!left.length?'모두 뽑았어요':'뽑기!';
-  $('back').disabled=spinning||!S.drawn.length;
-  $('reset').disabled=spinning;
-  $('done').innerHTML=S.drawn.length?'<span class="lbl">발표 순서</span>'+S.drawn.map((n,i)=>`<button class="chip${i===S.drawn.length-1?' last':''}" data-n="${esc(n)}" title="눌러서 다시 후보에 넣기">${i+1}. ${esc(n)}</button>`).join(''):'';
-  $('app').classList.toggle('closed',!S.panel);
-  $('toggle').textContent=S.panel?'명단 숨기기':'명단 열기';
-  $('toggle').setAttribute('aria-expanded',S.panel);
-  if(!spinning&&!S.drawn.length){
-    const w=$('who');w.className='wait';
-    w.textContent=all.length?'뽑기 버튼을 눌러 주세요':'오른쪽에 이름을 적어 주세요';
-    $('sub').textContent='';
+  let state = load();
+  let rolling = false;
+
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.names) && Array.isArray(s.drawn)) return s;
+    } catch (e) {}
+    return { names: defaultNames.slice(), drawn: [] };
   }
-  save();window.claude?.hot?.snapshot?.(()=>S);
-}
+  function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
 
-function show(n,i){
-  const w=$('who');w.className='';void w.offsetWidth;w.className='pop';w.textContent=n;
-  $('sub').textContent=i?`${i}번째 발표자`:'';
-}
+  function parseNames(text) {
+    const seen = new Set();
+    return text.split('\n').map(s => s.trim()).filter(s => s && !seen.has(s) && seen.add(s));
+  }
+  function remaining() { return state.names.filter(n => !state.drawn.includes(n)); }
 
-function draw(){
-  const left=pool();if(spinning||!left.length)return;
-  const pick=left[crypto.getRandomValues(new Uint32Array(1))[0]%left.length];
-  const finish=()=>{spinning=false;S.drawn.push(pick);show(pick,S.drawn.length);render()};
-  // 돌아가는 동안에는 반 전체 이름을 보여 줘서, 마지막 한 명이 남아도 돌아가는 연출이 나옵니다
-  const reel=names().length>1?names():left;
-  spinning=true;render();
-  const w=$('who');w.className='spin';$('sub').textContent='두구두구…';
-  // 처음엔 0.04초마다 바뀌다가 점점 느려져 약 0.4초 간격이 되면 멈춥니다 (전체 약 3초)
-  let step=40,prev='';
-  const tick=()=>{
-    let n;do n=reel[Math.floor(Math.random()*reel.length)];while(reel.length>1&&n===prev);
-    w.textContent=prev=n;
-    step*=1.12;
-    if(step<400)timer=setTimeout(tick,step);else timer=setTimeout(finish,step);
-  };
-  tick();
-}
+  function render() {
+    const left = remaining();
+    $('left').textContent = left.length;
+    $('total').textContent = state.names.length;
+    drawBtn.disabled = rolling || left.length === 0;
+    const drawnEl = $('drawn');
+    drawnEl.innerHTML = '';
+    if (state.drawn.length === 0) {
+      drawnEl.innerHTML = '<span class="none">아직 없어요</span>';
+    } else {
+      state.drawn.forEach((n, i) => {
+        const s = document.createElement('span');
+        s.textContent = `${i + 1}. ${n}`;
+        drawnEl.appendChild(s);
+      });
+    }
+    if (!rolling && left.length === 0 && state.names.length > 0 && state.drawn.length > 0
+        && resultEl.classList.contains('idle')) {
+      resultEl.textContent = '모두 발표했어요!';
+    }
+  }
 
-function ask(title,body,fn){$('dq').textContent=title;$('dp').textContent=body;pending=fn;$('dlg').classList.add('on');$('no').focus()}
-function close(){$('dlg').classList.remove('on');pending=null}
+  function showIdle(text) {
+    resultEl.className = 'idle';
+    resultEl.textContent = text;
+  }
 
-$('draw').addEventListener('click',draw);
-$('back').addEventListener('click',()=>{
-  const n=S.drawn.pop();if(n==null)return;
-  const last=S.drawn[S.drawn.length-1];
-  if(last)show(last,S.drawn.length);
+  drawBtn.addEventListener('click', () => {
+    const left = remaining();
+    if (rolling || left.length === 0) return;
+    rolling = true;
+    render();
+    const pick = left[Math.floor(Math.random() * left.length)];
+    resultEl.className = 'rolling';
+    let ticks = 0;
+    const total = 18;
+    (function tick() {
+      ticks++;
+      if (ticks < total) {
+        resultEl.textContent = left[Math.floor(Math.random() * left.length)];
+        setTimeout(tick, 40 + ticks * 8);
+      } else {
+        resultEl.textContent = pick;
+        resultEl.className = 'pop';
+        state.drawn.push(pick);
+        save();
+        rolling = false;
+        render();
+      }
+    })();
+  });
+
+  $('resetBtn').addEventListener('click', () => {
+    if (rolling) return;
+    if (!confirm('뽑힌 기록을 모두 지우고 처음 상태로 되돌릴까요?\n(학생 명단은 그대로 유지됩니다)')) return;
+    state.drawn = [];
+    save();
+    showIdle('뽑기 버튼을 눌러 주세요');
+    render();
+  });
+
+  namesEl.addEventListener('input', () => {
+    state.names = parseNames(namesEl.value);
+    state.drawn = state.drawn.filter(n => state.names.includes(n));
+    save();
+    render();
+  });
+
+  namesEl.value = state.names.join('\n');
+  if (state.drawn.length) {
+    resultEl.className = '';
+    resultEl.textContent = state.drawn[state.drawn.length - 1];
+  }
   render();
-});
-$('done').addEventListener('click',e=>{
-  const b=e.target.closest('.chip');if(!b||spinning)return;
-  S.drawn=S.drawn.filter(n=>n!==b.dataset.n);
-  const last=S.drawn[S.drawn.length-1];if(last)show(last,S.drawn.length);
-  render();
-});
-$('reset').addEventListener('click',()=>ask('처음 상태로 되돌릴까요?','뽑힌 기록이 모두 지워지고 모든 학생이 다시 후보가 됩니다. 명단은 그대로 남습니다.',()=>{S.drawn=[];render()}));
-$('clear').addEventListener('click',()=>ask('명단을 모두 지울까요?','적어 둔 이름과 뽑힌 기록이 모두 지워집니다.',()=>{S.text='';S.drawn=[];$('names').value='';render();$('names').focus()}));
-$('sample').addEventListener('click',()=>ask('예시 명단으로 바꿀까요?','지금 명단과 뽑힌 기록이 예시 이름 20명으로 바뀝니다.',()=>{S.text=SAMPLE.join('\n');S.drawn=[];$('names').value=S.text;render()}));
-$('yes').addEventListener('click',()=>{const f=pending;close();f&&f()});
-$('no').addEventListener('click',close);
-$('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')close()});
-$('names').addEventListener('input',e=>{S.text=e.target.value;render()});
-$('toggle').addEventListener('click',()=>{S.panel=!S.panel;render()});
-$('full').addEventListener('click',async()=>{
-  try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){$('full').textContent='전체 화면 불가'}
-});
-document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'전체 화면 끝':'전체 화면'});
-addEventListener('keydown',e=>{
-  if($('dlg').classList.contains('on')){if(e.key==='Escape')close();return}
-  if(e.target.matches('textarea,button'))return;
-  if(e.key===' '||e.key==='Enter'){e.preventDefault();draw()}
-});
-
-function start(d){
-  if(d&&typeof d.text==='string')S={...S,...d};
-  else try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&typeof v.text==='string')S={...S,...v}}catch(e){}
-  if(!Array.isArray(S.drawn))S.drawn=[];
-  $('names').value=S.text;
-  render();
-  const last=S.drawn[S.drawn.length-1];if(last)show(last,S.drawn.length);
-}
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-}
 </script>
 </body>
+</html>
