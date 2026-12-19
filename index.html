@@ -26,8 +26,17 @@
   .count { font-size: clamp(24px, 2.4vw, 44px); color: #4b5563; margin-top: .5em; }
   .count b { color: #c2410c; }
   #stage {
-    flex: 1; display: flex; align-items: center; justify-content: center;
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
     width: 100%; text-align: center;
+  }
+  #stage .count { margin-top: .8em; font-size: clamp(32px, 3.6vw, 68px); font-weight: 700; }
+  body.hide-list { grid-template-columns: 1fr; }
+  body.hide-list aside { display: none; }
+  main { position: relative; }
+  #toggleBtn {
+    position: absolute; top: 1.2vw; right: 1.2vw;
+    font-size: clamp(18px, 1.4vw, 28px); font-weight: 700; padding: .4em 1em; border-radius: 14px;
+    background: #eef2ff; color: #1e3a8a;
   }
   #result {
     font-size: clamp(80px, 16vw, 320px); font-weight: 900; line-height: 1.1;
@@ -70,11 +79,12 @@
 </head>
 <body>
   <main>
-    <div style="text-align:center">
-      <h1>오늘의 발표자</h1>
-      <div class="count">남은 학생 <b id="left">0</b>명 / 전체 <span id="total">0</span>명</div>
+    <button id="toggleBtn">명단 감추기</button>
+    <h1>오늘의 발표자</h1>
+    <div id="stage">
+      <div id="result" class="idle">뽑기 버튼을 눌러 주세요</div>
+      <div class="count">남은 인원 <b id="left">0</b>명 / 전체 <span id="total">0</span>명</div>
     </div>
-    <div id="stage"><div id="result" class="idle">뽑기 버튼을 눌러 주세요</div></div>
     <div class="buttons">
       <button id="drawBtn">뽑기</button>
       <button id="resetBtn">처음으로</button>
@@ -181,6 +191,18 @@
     save();
     render();
   });
+
+  const HIDE_KEY = 'presenter-picker-hide-list';
+  const toggleBtn = $('toggleBtn');
+  function setListHidden(hidden) {
+    document.body.classList.toggle('hide-list', hidden);
+    toggleBtn.textContent = hidden ? '명단 보기' : '명단 감추기';
+    localStorage.setItem(HIDE_KEY, hidden ? '1' : '0');
+  }
+  toggleBtn.addEventListener('click', () => {
+    setListHidden(!document.body.classList.contains('hide-list'));
+  });
+  setListHidden(localStorage.getItem(HIDE_KEY) === '1');
 
   namesEl.value = state.names.join('\n');
   if (state.drawn.length) {
